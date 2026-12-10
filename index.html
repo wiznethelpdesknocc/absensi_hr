@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ketidakhadiran: Cuti, Izin, Sakit</title>
+  <meta name="description" content="Aplikasi pengajuan ketidakhadiran karyawan: cuti, izin, sakit, dan WFH dengan alur persetujuan bertingkat.">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styling/app.css">
+</head>
+<body>
+  <div class="container">
+    <!-- HEADER & PEMILIH AKUN SIMULASI -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo-wrapper">
+          <img id="brand-logo" class="logo" src="assets/logo.png" alt="Logo Infocom">
+        </span>
+        <div>
+          <h1>Ketidakhadiran</h1>
+          <p class="subtitle">Prototipe: data hanya tersimpan di browser ini.</p>
+        </div>
+      </div>
+
+      <div class="user-switcher">
+        <label for="current-user-select">Masuk sebagai</label>
+        <select id="current-user-select"></select>
+      </div>
+    </header>
+
+    <!-- NAVIGASI TAB UTAMA -->
+    <nav class="tab-nav" role="group" aria-label="Menu Utama">
+      <button id="tab-mine" data-tab="mine" aria-pressed="true">Pengajuan saya</button>
+      <button id="tab-actions" data-tab="actions" aria-pressed="false">Perlu tindakan</button>
+      <button id="tab-employees" data-tab="employees" aria-pressed="false">Data karyawan</button>
+      <button id="tab-reports" data-tab="reports" aria-pressed="false">Laporan</button>
+      <button id="tab-whatsapp" data-tab="whatsapp" aria-pressed="false">Antrean WA</button>
+      <button id="tab-settings" data-tab="settings" aria-pressed="false">Pengaturan</button>
+    </nav>
+
+    <!-- TAB 1: PENGAJUAN SAYA -->
+    <section id="view-mine">
+      <div class="card section-gap" id="notifications-card" hidden>
+        <h2>Pemberitahuan</h2>
+        <ul class="item-list" id="notifications-list"></ul>
+        <button class="btn outline sm mt-10" id="mark-notes-read-btn">Tandai semua sudah dibaca</button>
+      </div>
+
+      <div class="dashboard-grid">
+        <!-- Kolom Kiri: Sisa Cuti & Form Pengajuan -->
+        <div class="card">
+          <h2>Sisa cuti tahunan</h2>
+          <div class="balance-display">
+            <b id="leave-remaining">0</b>
+            <span id="leave-quota-label">hari tersisa dari 12</span>
+          </div>
+          <div class="progress-bar" aria-hidden="true">
+            <i class="used" id="bar-used"></i>
+            <i class="pending" id="bar-pending"></i>
+          </div>
+          <p class="legend" id="leave-legend"></p>
+          <p class="head-info meta" id="supervisor-info"></p>
+
+          <h2>Ajukan ketidakhadiran</h2>
+          <div class="form-group">
+            <label for="req-category">Kategori</label>
+            <select id="req-category">
+              <option value="Cuti">Cuti</option>
+              <option value="Izin">Izin</option>
+              <option value="Sakit">Sakit</option>
+              <option value="WFH">WFH</option>
+            </select>
+          </div>
+
+          <div class="form-group" id="req-type-row">
+            <label for="req-type" id="req-type-label">Jenis cuti</label>
+            <select id="req-type"></select>
+          </div>
+
+          <div class="form-row-two">
+            <div class="form-group">
+              <label for="req-start">Mulai</label>
+              <input type="date" id="req-start">
+            </div>
+            <div class="form-group">
+              <label for="req-end">Sampai</label>
+              <input type="date" id="req-end">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="req-halfday">Durasi</label>
+            <select id="req-halfday">
+              <option value="">Hari penuh</option>
+              <option value="pagi">Setengah hari, pagi</option>
+              <option value="siang">Setengah hari, siang</option>
+            </select>
+          </div>
+
+          <p class="preview-text" id="req-preview" aria-live="polite"></p>
+
+          <div class="form-group">
+            <label for="req-reason">Alasan</label>
+            <textarea id="req-reason" placeholder="Tulis alasan singkat"></textarea>
+          </div>
+
+          <p class="error-msg" id="req-error" role="alert"></p>
+          <button class="btn" id="submit-req-btn">Kirim pengajuan</button>
+          <p class="success-msg" id="req-success" aria-live="polite"></p>
+        </div>
+
+        <!-- Kolom Kanan: Riwayat Pengajuan -->
+        <div class="card">
+          <h2>Riwayat pengajuan</h2>
+          <ul class="item-list" id="my-requests-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PERLU TINDAKAN (APPROVAL) -->
+    <section id="view-actions" hidden>
+      <div class="card">
+        <h2 id="actions-heading">Perlu tindakan</h2>
+        <ul class="item-list" id="actions-list"></ul>
+      </div>
+    </section>
+
+    <!-- TAB 3: DATA KARYAWAN (KHUSUS HR) -->
+    <section id="view-employees" hidden>
+      <div class="card section-gap">
+        <h2>Tambah karyawan</h2>
+        <div class="form-row-two">
+          <div class="form-group">
+            <label for="emp-name">Nama lengkap</label>
+            <input id="emp-name">
+          </div>
+          <div class="form-group">
+            <label for="emp-nik">NIK (dipakai untuk login)</label>
+            <input id="emp-nik">
+          </div>
+        </div>
+
+        <div class="form-row-two">
+          <div class="form-group">
+            <label for="emp-wa">Nomor WhatsApp (untuk notifikasi)</label>
+            <input id="emp-wa" type="tel" placeholder="081234567890">
+          </div>
+          <div class="form-group">
+            <label for="emp-email">Email (opsional)</label>
+            <input id="emp-email" type="email">
+          </div>
+        </div>
+
+        <div class="form-row-two">
+          <div class="form-group">
+            <label for="emp-position">Jabatan</label>
+            <input id="emp-position">
+          </div>
+          <div class="form-group">
+            <label for="emp-role">Peran</label>
+            <select id="emp-role">
+              <option value="Karyawan">Karyawan</option>
+              <option value="Head">Head</option>
+              <option value="HR">HR</option>
+              <option value="Direksi">Direksi</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row-two">
+          <div class="form-group">
+            <label for="emp-head">Head (atasan langsung)</label>
+            <select id="emp-head"></select>
+          </div>
+          <div class="form-group">
+            <label for="emp-join">Tanggal masuk</label>
+            <input id="emp-join" type="date">
+          </div>
+        </div>
+
+        <div class="form-row-two">
+          <div class="form-group">
+            <label for="emp-quota">Jatah cuti tahunan (hari)</label>
+            <input id="emp-quota" type="number" min="0" step="0.5">
+          </div>
+          <div class="form-group">
+            <label for="emp-used">Cuti tahunan sudah terpakai (hari)</label>
+            <input id="emp-used" type="number" min="0" step="0.5" value="0">
+          </div>
+        </div>
+
+        <p class="error-msg" id="emp-error" role="alert"></p>
+        <button class="btn" id="add-emp-btn">Simpan karyawan</button>
+        <p class="success-msg" id="emp-success" aria-live="polite"></p>
+      </div>
+
+      <div class="card">
+        <h2>Data karyawan</h2>
+        <p class="meta">Kolom Head diisi saat karyawan didaftarkan, sehingga pengajuan cuti langsung diarahkan ke Head yang tepat. Saat ada mutasi, Head bisa diganti langsung di tabel.</p>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Nama</th>
+                <th>NIK</th>
+                <th>Jabatan</th>
+                <th>Peran</th>
+                <th>Head</th>
+                <th>WhatsApp</th>
+                <th>Sisa cuti</th>
+              </tr>
+            </thead>
+            <tbody id="employees-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ANTREAN WHATSAPP (KHUSUS HR) -->
+    <section id="view-whatsapp" hidden>
+      <div class="card">
+        <h2>Antrean WhatsApp</h2>
+        <p class="meta">Kabar hasil akhir pengajuan yang perlu disampaikan ke karyawan. Buka WhatsApp, kirim pesannya, lalu tandai terkirim.</p>
+        <ul class="item-list mt-12" id="wa-pending-list"></ul>
+
+        <h2 class="mt-24">Sudah terkirim</h2>
+        <ul class="item-list" id="wa-sent-list"></ul>
+      </div>
+    </section>
+
+    <!-- TAB 5: LAPORAN & CETAK FORMULIR -->
+    <section id="view-reports" hidden>
+      <div class="card section-gap">
+        <div id="report-main-view">
+          <h2>Laporan ketidakhadiran</h2>
+          <div class="form-group max-w-220">
+            <label for="report-month">Bulan</label>
+            <input type="month" id="report-month">
+          </div>
+          <p class="meta" id="report-scope"></p>
+          <div class="summary-grid" id="report-summary"></div>
+
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nama</th>
+                  <th>Jabatan</th>
+                  <th>Cuti</th>
+                  <th>Izin</th>
+                  <th>Sakit</th>
+                  <th>Total tidak hadir</th>
+                  <th>WFH (hadir)</th>
+                  <th>Sisa cuti tahunan</th>
+                </tr>
+              </thead>
+              <tbody id="report-tbody"></tbody>
+            </table>
+          </div>
+
+          <p class="meta mt-12">Hanya pengajuan yang sudah disetujui dihitung, dalam hari kerja. WFH dicatat terpisah dan dihitung sebagai hadir.</p>
+          <button class="btn outline sm" id="export-csv-btn">Unduh CSV</button>
+
+          <h2 class="mt-24">Catatan WFH</h2>
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nama</th>
+                  <th>Tanggal</th>
+                  <th>Kondisi</th>
+                  <th class="text-right">Hari</th>
+                </tr>
+              </thead>
+              <tbody id="wfh-tbody"></tbody>
+            </table>
+          </div>
+
+          <div id="wfh-yearly-recap"></div>
+
+          <div id="transactions-box" hidden>
+            <h2 class="mt-24">Daftar transaksi</h2>
+            <p class="meta">Pilih transaksi untuk membuka formulir pengajuan beserta persetujuannya, siap dicetak.</p>
+            <div class="table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th>No.</th>
+                    <th>Nama</th>
+                    <th>Jenis</th>
+                    <th>Tanggal</th>
+                    <th>Hari</th>
+                    <th>Status</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="transactions-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Area Pratinjau Cetak Formulir -->
+        <div id="print-form-view" hidden></div>
+      </div>
+    </section>
+
+    <!-- TAB 6: PENGATURAN (KHUSUS HR) -->
+    <section id="view-settings" hidden>
+      <div class="card section-gap">
+        <h2>Jatah cuti tahunan</h2>
+        <p class="meta">Hanya HR yang melihat dan bisa mengubah layar ini. Perubahan tidak mengubah pengajuan yang sudah disetujui.</p>
+        <div class="form-group max-w-200">
+          <label for="set-default-quota">Jatah default (hari)</label>
+          <input type="number" id="set-default-quota" min="0" step="0.5">
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Nama</th>
+                <th>Jatah (hari)</th>
+              </tr>
+            </thead>
+            <tbody id="set-quotas-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card section-gap">
+        <h2>Jenis cuti</h2>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Jenis</th>
+                <th>Maksimal hari</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="set-leave-types-tbody"></tbody>
+          </table>
+        </div>
+        <div class="form-row-two mt-12">
+          <div class="form-group">
+            <label for="new-leave-name">Nama jenis baru</label>
+            <input id="new-leave-name">
+          </div>
+          <div class="form-group">
+            <label for="new-leave-max">Maksimal hari</label>
+            <input type="number" id="new-leave-max" min="1">
+          </div>
+        </div>
+        <button class="btn outline sm" data-setting-action="add-leave-type">Tambah jenis cuti</button>
+      </div>
+
+      <div class="card section-gap">
+        <h2>Libur nasional dan cuti bersama</h2>
+        <ul class="item-list" id="set-holidays-list"></ul>
+        <div class="form-row-two mt-12">
+          <div class="form-group">
+            <label for="new-holiday-date">Tanggal</label>
+            <input type="date" id="new-holiday-date">
+          </div>
+          <div class="form-group">
+            <label for="new-holiday-name">Nama libur</label>
+            <input id="new-holiday-name">
+          </div>
+        </div>
+        <button class="btn outline sm" data-setting-action="add-holiday">Tambah libur</button>
+      </div>
+
+      <div class="card section-gap">
+        <h2>Aturan lain</h2>
+        <div class="checkbox-row">
+          <input type="checkbox" id="set-hr-delegation">
+          <label for="set-hr-delegation">Persetujuan akhir cuti oleh HR (kewenangan dari Direksi). Pengajuan Head HR dan Direksi tetap ke Direksi.</label>
+        </div>
+        <div class="form-group max-w-260">
+          <label for="set-sick-backdate">Sakit boleh diajukan mundur (hari)</label>
+          <input type="number" id="set-sick-backdate" min="0" max="30">
+        </div>
+        <p class="error-msg" id="set-error" role="alert"></p>
+      </div>
+
+      <div class="card section-gap">
+        <h2>Pesan WhatsApp</h2>
+        <p class="meta">Teks yang terisi otomatis saat HR membuka WhatsApp. Kata kunci yang bisa dipakai: {nama}, {jenis}, {tanggal}, {oleh}, {catatan}.</p>
+        <div class="form-group">
+          <label for="tpl-wa-approved">Pengajuan disetujui</label>
+          <textarea id="tpl-wa-approved"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="tpl-wa-rejected">Pengajuan ditolak</label>
+          <textarea id="tpl-wa-rejected"></textarea>
+        </div>
+      </div>
+
+      <div class="card section-gap">
+        <h2>Kondisi WFH</h2>
+        <p class="meta">WFH dihitung hadir dan tidak mengurangi jatah cuti. Karyawan memilih salah satu kondisi di bawah saat mengajukan.</p>
+        <div class="form-group">
+          <label for="set-wfh-conditions">Kondisi yang membolehkan WFH (satu per baris)</label>
+          <textarea id="set-wfh-conditions" class="min-h-96"></textarea>
+        </div>
+      </div>
+
+      <div class="card section-gap">
+        <h2>Catatan perubahan</h2>
+        <ul class="item-list" id="set-audit-log"></ul>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+      <button class="btn outline sm" id="reset-demo-btn">Kembalikan data contoh</button>
+      <span>Sabtu, Minggu, serta libur nasional dan cuti bersama (tanggal contoh) tidak dihitung.</span>
+    </footer>
+  </div>
+
+  <script src="./js/app.js"></script>
+</body>
+</html>
